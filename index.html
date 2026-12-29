@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mérite ton rendez-vous</title>
+<meta name="claude:search" content="Quatre mini jeux en cartes, de plus en plus difficiles (cœurs à attraper, paires, séquence de couleurs, morpion), pour débloquer un compte à rebours jusqu’à minuit le soir du 31 décembre 2026. Fond nuit prune, cartes crème.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#22081d;color:#fbe9ee;font-family:Fraunces,Georgia,serif;text-align:center}
+main{max-width:400px;margin:auto;padding:20px 16px;min-height:100vh}
+h1{margin:6px 0;font-size:1.7rem}
+#niv{display:flex;gap:6px;justify-content:center;margin:12px 0}
+#niv i{width:44px;height:8px;border-radius:9px;background:#4d1b41}#niv i.ok{background:#e9b872}#niv i.ici{background:#ff7a9c}
+#carte{background:#fbe9ee;color:#3d1232;border-radius:22px;padding:18px 14px}
+#carte h2{margin:0 0 4px}
+button{font:inherit;border:0;border-radius:99px;padding:10px 24px;background:#3d1232;color:#fbe9ee;cursor:pointer;touch-action:manipulation}
+#zone{position:relative;margin:12px 0}
+.grille{display:grid;gap:8px}
+.grille button{aspect-ratio:1;border-radius:12px;padding:0;font-size:1.8rem}
+#pluie{height:340px;overflow:hidden;background:#3d1232;border-radius:14px;position:relative}
+#pluie button{position:absolute;top:-60px;width:56px;height:56px;padding:0;background:none;font-size:2.4rem;animation:tombe linear forwards}
+@keyframes tombe{to{transform:translateY(420px)}}
+.pad{opacity:.35}.pad.on{opacity:1}
+#temps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+#temps div{background:#3d1232;border-radius:30px 30px 8px 8px;padding:12px 0}
+#temps b{display:block;font-size:2rem;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p>M'BLACK &amp; RAÏSSA</p>
+<h1 id="titre">Mérite ton rendez-vous</h1>
+<div id="niv" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<section id="carte"><h2 id="nom"></h2><p id="regle"></p><div id="zone"></div><p id="etat" aria-live="polite"></p><button id="go">Commencer</button></section>
+<section id="fin" hidden><p id="bravo">Rendez-vous débloqué. Tu l’as mérité.</p><div id="temps"><div><b id="j">0</b>jours</div><div><b id="h">00</b>heures</div><div><b id="m">00</b>min</div><div><b id="s">00</b>sec</div></div><button id="recommencer">Rejouer les niveaux</button></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+let niveau=0,horloges=[];
+try{niveau=Math.min(4,+localStorage.getItem('niveau')||0)}catch(e){}
+const plusTard=(f,t)=>horloges.push(setTimeout(f,t)),sansCesse=(f,t)=>horloges.push(setInterval(f,t));
+function stop(){horloges.forEach(h=>{clearTimeout(h);clearInterval(h)});horloges=[]}
+const etat=t=>$('etat').textContent=t;
+function bouton(p,texte,f){const b=document.createElement('button');b.textContent=texte;b.onclick=f;p.appendChild(b);return b}
+function grille(n){const g=document.createElement('div');g.className='grille';g.style.gridTemplateColumns='repeat('+n+',1fr)';$('zone').appendChild(g);return g}
+function perdu(t){stop();etat(t);$('zone').innerHTML='';$('go').textContent='Réessayer';$('go').hidden=false}
+function gagne(){stop();niveau++;try{localStorage.setItem('niveau',niveau)}catch(e){}etat('Niveau réussi !');$('go').textContent=niveau<4?'Carte suivante':'Voir mon rendez-vous';$('go').hidden=false;$('go').onclick=carte}
+
+const jeux=[
+['Pluie de cœurs','Attrape 15 ♥ en 30 secondes. Chaque 💔 touché en retire 2.',()=>{
+ const z=document.createElement('div');z.id='pluie';$('zone').appendChild(z);let pts=0,t=30;const aff=()=>etat(pts+' / 15 · '+t+' s');aff();
+ sansCesse(()=>{const mauvais=Math.random()<.25,b=bouton(z,mauvais?'💔':'♥');b.style.color='#ff7a9c';b.style.left=Math.random()*(z.clientWidth-56)+'px';b.style.animationDuration=1+Math.random()*.4+'s';
+  b.onpointerdown=()=>{b.remove();pts=Math.max(0,pts+(mauvais?-2:1));aff();if(pts>=15)gagne()};b.onanimationend=()=>b.remove()},100);
+ sansCesse(()=>{t--;aff();if(!t)perdu('Temps écoulé : '+pts+' / 15.')},1000)}],
+['Les paires','Trouve les 8 paires en 75 secondes.',()=>{
+ const g=grille(4),v=['🌹','💍','🌙','🍫','🎵','🦋','🍓','⭐'];let un=null,bloque=false,n=0,t=75;etat(t+' s');
+ [...v,...v].map(s=>[Math.random(),s]).sort((a,b)=>a[0]-b[0]).forEach(([,s])=>{const b=bouton(g,'?',()=>{if(bloque||b.textContent!='?')return;b.textContent=s;if(!un){un=b;return}const a=un;un=null;if(a.textContent==s){if(++n==8)gagne()}else{bloque=true;plusTard(()=>{a.textContent=b.textContent='?';bloque=false},350)}})});
+ sansCesse(()=>{t--;etat(t+' s');if(!t)perdu('Temps écoulé : '+n+' paires sur 8.')},1000)}],
+['La séquence','Mémorise les couleurs et répète-les. Il faut tenir jusqu’à 6.',()=>{
+ const g=grille(2),suite=[];let i=0,ecoute=false;
+ const pads=['#d9143c','#e9a100','#1f8a5b','#2563c9'].map((c,k)=>{const b=bouton(g,'',()=>{if(!ecoute)return;allume(k);if(k!=suite[i])return perdu('Raté à la séquence de '+suite.length+'.');if(++i==suite.length){ecoute=false;if(i==6)return gagne();plusTard(tour,350)}});b.className='pad';b.style.background=c;b.setAttribute('aria-label',['Rouge','Jaune','Vert','Bleu'][k]);return b});
+ function allume(k){pads[k].classList.add('on');plusTard(()=>pads[k].classList.remove('on'),180)}
+ function tour(){suite.push(Math.random()*4|0);i=0;etat('Regarde… ('+suite.length+' / 6)');suite.forEach((k,n)=>plusTard(()=>allume(k),n*300+200));plusTard(()=>{ecoute=true;etat('À toi !')},suite.length*300+200)}
+ tour()}],
+['Le boss : morpion','Bats-moi une fois. Tu joues les ♥. Une égalité ne compte pas.',()=>{
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],g=grille(3),e=Array(9).fill('');let fini=false;etat('À toi.');
+ const gain=s=>L.some(l=>l.every(k=>e[k]==s));
+ const c=e.map((_,i)=>{const b=bouton(g,'',()=>{if(fini||e[i])return;pose(i,'♥');if(gain('♥')){fini=true;return gagne()}
+  const libres=e.map((v,j)=>v?-1:j).filter(j=>j>=0);if(!libres.length)return perdu('Égalité. Recommence.');
+  const coup=s=>libres.find(j=>L.some(l=>l.includes(j)&&l.every(k=>k==j||e[k]==s)));let x=coup('★');if(x===undefined&&Math.random()<.75)x=coup('♥');if(x===undefined)x=libres[Math.random()*libres.length|0];pose(x,'★');
+  if(gain('★')){fini=true;plusTard(()=>perdu('J’ai gagné. Recommence.'),350)}else if(e.every(v=>v))plusTard(()=>perdu('Égalité. Recommence.'),350)});b.setAttribute('aria-label','Case '+(i+1));return b});
+ function pose(i,s){e[i]=s;c[i].textContent=s}}]];
+
+function carte(){
+ stop();document.querySelectorAll('#niv i').forEach((d,i)=>d.className=i<niveau?'ok':i==niveau?'ici':'');
+ const ouvert=niveau>=4||Date.now()>=fin;$('carte').hidden=ouvert;$('fin').hidden=!ouvert;
+ if(ouvert)return;
+ const [nom,regle,lancer]=jeux[niveau];$('nom').textContent='Niveau '+(niveau+1)+' · '+nom;$('regle').textContent=regle;$('zone').innerHTML='';etat('');
+ $('go').textContent='Commencer';$('go').hidden=false;$('go').onclick=()=>{stop();$('zone').innerHTML='';$('go').hidden=true;lancer()};
+}
+$('recommencer').onclick=()=>{niveau=0;try{localStorage.setItem('niveau',0)}catch(e){}carte();if(!$('fin').hidden)$('bravo').textContent='Il est minuit passé : bonne année !'};
+const fin=Date.parse('2027-01-01T00:00:00Z');
+let passe=Date.now()>=fin;
+function maj(){
+ const r=Math.max(0,Math.floor((fin-Date.now())/1000));
+ $('j').textContent=r/86400|0;['h','m','s'].forEach((k,i)=>$(k).textContent=String([r/3600%24,r/60%60,r%60][i]|0).padStart(2,'0'));
+ if(!r){$('titre').textContent='Bonne année !';$('bravo').textContent='C’est l’heure de notre rendez-vous.';if(!passe){passe=true;carte()}}
+}
+maj();setInterval(maj,500);carte();
+</script>
+</body>
+</html>
